@@ -8,6 +8,7 @@ package stripe
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/stripe/stripe-go/v82/form"
@@ -25,9 +26,16 @@ func (c v1BankAccountService) Create(ctx context.Context, params *BankAccountCre
 		params = &BankAccountCreateParams{}
 	}
 	params.Context = ctx
-	path := FormatURLPath(
-		"/v1/accounts/%s/external_accounts", StringValue(params.Token), StringValue(
-			params.Customer), StringValue(params.Account))
+	
+	var path string
+	if (params.Account != nil && params.Customer != nil) || (params.Account == nil && params.Customer == nil) {
+		return nil, fmt.Errorf("Invalid bank account params: exactly one of Account or Customer must be set")
+	} else if params.Account != nil {
+		path = FormatURLPath("/v1/accounts/%s/external_accounts", StringValue(params.Account))
+	} else if params.Customer != nil {
+		path = FormatURLPath("/v1/customers/%s/sources", StringValue(params.Customer))
+	}
+	
 	bankaccount := &BankAccount{}
 	err := c.B.Call(http.MethodPost, path, c.Key, params, bankaccount)
 	return bankaccount, err
@@ -83,9 +91,18 @@ func (c v1BankAccountService) List(ctx context.Context, listParams *BankAccountL
 		listParams = &BankAccountListParams{}
 	}
 	listParams.Context = ctx
-	path := FormatURLPath(
-		"/v1/accounts/%s/external_accounts", StringValue(
-			listParams.Account), StringValue(listParams.Customer))
+	
+	var path string
+	if (listParams.Account != nil && listParams.Customer != nil) || (listParams.Account == nil && listParams.Customer == nil) {
+		return func(yield func(*BankAccount, error) bool) {
+			yield(nil, fmt.Errorf("Invalid bank account params: exactly one of Account or Customer must be set"))
+		}
+	} else if listParams.Account != nil {
+		path = FormatURLPath("/v1/accounts/%s/external_accounts", StringValue(listParams.Account))
+	} else if listParams.Customer != nil {
+		path = FormatURLPath("/v1/customers/%s/sources", StringValue(listParams.Customer))
+	}
+	
 	return newV1List(listParams, func(p *Params, b *form.Values) ([]*BankAccount, ListContainer, error) {
 		list := &BankAccountList{}
 		if p == nil {
