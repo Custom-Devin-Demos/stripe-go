@@ -8,6 +8,7 @@ package stripe
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/stripe/stripe-go/v82/form"
@@ -25,9 +26,16 @@ func (c v1BankAccountService) Create(ctx context.Context, params *BankAccountCre
 		params = &BankAccountCreateParams{}
 	}
 	params.Context = ctx
-	path := FormatURLPath(
-		"/v1/accounts/%s/external_accounts", StringValue(params.Token), StringValue(
-			params.Customer), StringValue(params.Account))
+	
+	var path string
+	if params.Account != nil {
+		path = FormatURLPath("/v1/accounts/%s/external_accounts", StringValue(params.Account))
+	} else if params.Customer != nil {
+		path = FormatURLPath("/v1/customers/%s/sources", StringValue(params.Customer))
+	} else {
+		return nil, fmt.Errorf("either Account or Customer must be specified")
+	}
+	
 	bankaccount := &BankAccount{}
 	err := c.B.Call(http.MethodPost, path, c.Key, params, bankaccount)
 	return bankaccount, err
@@ -39,8 +47,14 @@ func (c v1BankAccountService) Retrieve(ctx context.Context, id string, params *B
 		params = &BankAccountRetrieveParams{}
 	}
 	params.Context = ctx
-	path := FormatURLPath(
-		"/v1/accounts/%s/external_accounts/%s", StringValue(params.Account), id)
+	
+	var path string
+	if params.Account != nil {
+		path = FormatURLPath("/v1/accounts/%s/external_accounts/%s", StringValue(params.Account), id)
+	} else {
+		return nil, fmt.Errorf("Account must be specified")
+	}
+	
 	bankaccount := &BankAccount{}
 	err := c.B.Call(http.MethodGet, path, c.Key, params, bankaccount)
 	return bankaccount, err
@@ -59,8 +73,14 @@ func (c v1BankAccountService) Update(ctx context.Context, id string, params *Ban
 		params = &BankAccountUpdateParams{}
 	}
 	params.Context = ctx
-	path := FormatURLPath(
-		"/v1/accounts/%s/external_accounts/%s", StringValue(params.Account), id)
+	
+	var path string
+	if params.Account != nil {
+		path = FormatURLPath("/v1/accounts/%s/external_accounts/%s", StringValue(params.Account), id)
+	} else {
+		return nil, fmt.Errorf("Account must be specified")
+	}
+	
 	bankaccount := &BankAccount{}
 	err := c.B.Call(http.MethodPost, path, c.Key, params, bankaccount)
 	return bankaccount, err
@@ -72,8 +92,14 @@ func (c v1BankAccountService) Delete(ctx context.Context, id string, params *Ban
 		params = &BankAccountDeleteParams{}
 	}
 	params.Context = ctx
-	path := FormatURLPath(
-		"/v1/accounts/%s/external_accounts/%s", StringValue(params.Account), id)
+	
+	var path string
+	if params.Account != nil {
+		path = FormatURLPath("/v1/accounts/%s/external_accounts/%s", StringValue(params.Account), id)
+	} else {
+		return nil, fmt.Errorf("Account must be specified")
+	}
+	
 	bankaccount := &BankAccount{}
 	err := c.B.Call(http.MethodDelete, path, c.Key, params, bankaccount)
 	return bankaccount, err
@@ -83,9 +109,18 @@ func (c v1BankAccountService) List(ctx context.Context, listParams *BankAccountL
 		listParams = &BankAccountListParams{}
 	}
 	listParams.Context = ctx
-	path := FormatURLPath(
-		"/v1/accounts/%s/external_accounts", StringValue(
-			listParams.Account), StringValue(listParams.Customer))
+	
+	var path string
+	if listParams.Account != nil {
+		path = FormatURLPath("/v1/accounts/%s/external_accounts", StringValue(listParams.Account))
+	} else if listParams.Customer != nil {
+		path = FormatURLPath("/v1/customers/%s/sources", StringValue(listParams.Customer))
+	} else {
+		return func(yield func(*BankAccount, error) bool) {
+			yield(nil, fmt.Errorf("either Account or Customer must be specified"))
+		}
+	}
+	
 	return newV1List(listParams, func(p *Params, b *form.Values) ([]*BankAccount, ListContainer, error) {
 		list := &BankAccountList{}
 		if p == nil {
